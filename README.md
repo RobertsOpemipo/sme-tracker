@@ -58,16 +58,29 @@ Open http://localhost:3000.
 | `npm run build` | Generate the Prisma client and build for production |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run the TypeScript compiler without emitting |
-| `npm run db:seed` | Reset the database to the demo data |
+| `npm run db:seed` | Wipe the database and load the demo data |
+
+## Demo data
+
+`npm run db:seed` wipes the database and loads the demo store: 16 products, 6 customers, expenses, and 30 days of sales dated relative to the day it runs.
+
+**Nightly reset on Vercel.** `vercel.json` declares a [Vercel Schedule](https://vercel.com/docs/schedules) called `demo-reset` that reloads the demo data every day at 00:05 UTC. It keeps "today's" figures current and undoes whatever visitors did in the public demo. The handler (`src/app/api/demo/reset/route.ts`) is a private function: it has no public URL, and only Vercel's scheduler can call it. To reset on demand, open the project in the Vercel dashboard → **Schedules** → `demo-reset` → **Run Schedule**.
+
+**Seeding a hosted database from your machine.** Point the commands at the production database (from your Vercel project's environment variables or your database provider). Variables set in the shell take precedence over `.env`:
+
+```bash
+DATABASE_URL="postgres://…" DIRECT_URL="postgres://…" npx prisma db push
+DATABASE_URL="postgres://…" DIRECT_URL="postgres://…" npm run db:seed
+```
 
 ## Project structure
 
 ```
-prisma/              schema and demo seed
+prisma/              schema and seed entry point
 src/app/             routes: landing page, /dashboard/*, CSV export API
 src/app/actions/     server actions (checkout, inventory, customers, analytics…)
 src/components/      UI grouped by feature (pos, inventory, customers, receipts…)
-src/lib/             db client, business helper, calculations, Zod schemas
+src/lib/             db client, business helper, calculations, Zod schemas, demo data
 ```
 
 ## Scope & limitations
