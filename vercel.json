@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/demo/reset/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "demo-reset": {
+      "schedule": "5 0 * * *",
+      "timezone": "UTC",
+      "function": "api/demo/reset"
+    }
+  }
+}
