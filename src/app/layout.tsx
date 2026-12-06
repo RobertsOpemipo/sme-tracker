@@ -10,11 +10,18 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
+// Explicit URL wins; on Vercel fall back to the production domain it provides.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
 const description =
   "Point of sale, inventory tracking, customer debt ledger and true profit & loss for small retailers.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${APP_NAME} — Know your real profit`,
     template: `%s · ${APP_NAME}`,
