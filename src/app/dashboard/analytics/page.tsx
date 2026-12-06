@@ -437,9 +437,13 @@ export default async function AnalyticsPage({
               <div className="flex justify-between items-baseline pt-2 border-t border-brand-border">
                 <div>
                   <span className="text-xs font-bold text-brand-ink block">Clean Net Profit</span>
-                  <span className="text-[10px] text-emerald-700 font-bold">{netMarginPct}% Net Margin</span>
+                  <span className={`text-[10px] font-bold ${netCleanProfit < 0 ? "text-rose-700" : "text-emerald-700"}`}>
+                    {netMarginPct}% Net Margin
+                  </span>
                 </div>
-                <span className="text-xl font-black font-mono text-emerald-600">
+                <span
+                  className={`text-xl font-black font-mono ${netCleanProfit < 0 ? "text-rose-600" : "text-emerald-600"}`}
+                >
                   {formatCurrency(netCleanProfit)}
                 </span>
               </div>
