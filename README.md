@@ -2,6 +2,8 @@
 
 **Know your real profit, not just your revenue.**
 
+**Live demo:** https://sme-tracker-beige.vercel.app
+
 Apex Retail is a back-office web app for small retailers: a POS register, inventory with restock alerts, a customer debt ledger, expense tracking, a daily Z-report, and profit & loss that accounts for cost of goods *and* overheads.
 
 ![Dashboard](public/screenshots/dashboard.png)
