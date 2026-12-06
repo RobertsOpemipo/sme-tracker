@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { APP_NAME } from "@/lib/business";
 import "./globals.css";
 
 const inter = Inter({
@@ -9,9 +10,23 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
+const description =
+  "Point of sale, inventory tracking, customer debt ledger and true profit & loss for small retailers.";
+
 export const metadata: Metadata = {
-  title: "Apex Retail - SME Inventory & Profit Intelligence",
-  description: "Point of sale, real-time inventory tracking, and accounts receivable management.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: `${APP_NAME} — Know your real profit`,
+    template: `%s · ${APP_NAME}`,
+  },
+  description,
+  openGraph: {
+    title: `${APP_NAME} — Know your real profit, not just your revenue`,
+    description,
+    images: [{ url: "/screenshots/dashboard.png", width: 2880, height: 1800 }],
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

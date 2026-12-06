@@ -24,7 +24,7 @@ async function main() {
   console.log("🏢 Creating business profile...");
   const business = await prisma.business.create({
     data: {
-      name: "Apex Supermart & Provisions",
+      name: "Apex Supermart",
       phone: "+2348012345678",
       currency: "NGN",
     },
@@ -368,6 +368,8 @@ async function main() {
   const todayAfternoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 16, 45, 0);
   const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
   const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+  const daysBefore = (days: number, hour: number, minute: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, minute, 0);
   const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
 
   console.log("🧾 Creating historical and TODAY's sales transactions...");
@@ -673,7 +675,7 @@ async function main() {
         title: "Monthly Store Front & Warehouse Lease Allocation",
         amount: 85000,
         note: "Prorated monthly commercial property rental fee",
-        date: new Date(now.getFullYear(), now.getMonth(), 2, 10, 0, 0),
+        date: daysBefore(28, 10, 0),
       },
       {
         businessId: business.id,
@@ -681,7 +683,7 @@ async function main() {
         title: "Diesel Fuel Supply for Generator (50 Litres)",
         amount: 55000,
         note: "Morning peak power backup during local feeder trip",
-        date: new Date(now.getFullYear(), now.getMonth(), 5, 11, 30, 0),
+        date: daysBefore(21, 11, 30),
       },
       {
         businessId: business.id,
@@ -689,7 +691,7 @@ async function main() {
         title: "EKEDC Prepaid Commercial Electricity Token",
         amount: 25000,
         note: "3-phase power meter top-up",
-        date: new Date(now.getFullYear(), now.getMonth(), 8, 9, 0, 0),
+        date: daysBefore(14, 9, 0),
       },
       {
         businessId: business.id,
@@ -697,7 +699,7 @@ async function main() {
         title: "Biodegradable Branded Carrier Bags (3 Bundles)",
         amount: 10500,
         note: "Medium and Jumbo retail checkout bags",
-        date: new Date(now.getFullYear(), now.getMonth(), 10, 14, 0, 0),
+        date: daysBefore(10, 14, 0),
       },
       {
         businessId: business.id,
@@ -705,7 +707,7 @@ async function main() {
         title: "POS 58mm Thermal Printer Paper Rolls (Box of 20)",
         amount: 6000,
         note: "Receipt paper rolls for till terminal",
-        date: new Date(now.getFullYear(), now.getMonth(), 12, 16, 20, 0),
+        date: daysBefore(7, 16, 20),
       },
       {
         businessId: business.id,
@@ -713,7 +715,7 @@ async function main() {
         title: "Haulage Truck Delivery Fee (Market Consignment)",
         amount: 18000,
         note: "Offloading of flour, semo, and noodle pallets from central warehouse",
-        date: new Date(now.getFullYear(), now.getMonth(), 13, 8, 45, 0),
+        date: daysBefore(5, 8, 45),
       },
       {
         businessId: business.id,
@@ -721,7 +723,7 @@ async function main() {
         title: "Store Attendant & Cashier Bi-Weekly Wages",
         amount: 60000,
         note: "Shift compensation for 2 sales attendants",
-        date: new Date(now.getFullYear(), now.getMonth(), 15, 17, 0, 0),
+        date: daysBefore(3, 17, 0),
       },
       {
         businessId: business.id,
@@ -729,7 +731,7 @@ async function main() {
         title: "Store Facility Sanitary Supplies & Industrial Mops",
         amount: 4500,
         note: "Floor disinfectant, hand sanitizers, and detergents",
-        date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 15, 0), // Logged today
+        date: daysBefore(0, 8, 15), // Logged today
       },
       {
         businessId: business.id,
@@ -737,10 +739,65 @@ async function main() {
         title: "Emergency POS Card Reader Charging Dock Replacement",
         amount: 3800,
         note: "Replacement USB-C dock for counter terminal",
-        date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0), // Logged today
+        date: daysBefore(0, 12, 0), // Logged today
       },
     ],
   });
+
+  console.log("📈 Generating 30 days of walk-in sales history...");
+  // Deterministic PRNG so every seed produces the same demo numbers.
+  let rngState = 42;
+  const rand = () => {
+    rngState = (rngState * 1664525 + 1013904223) % 4294967296;
+    return rngState / 4294967296;
+  };
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
+  const methods = [PaymentMethod.CASH, PaymentMethod.CASH, PaymentMethod.TRANSFER, PaymentMethod.POS];
+
+  for (let daysAgo = 30; daysAgo >= 1; daysAgo--) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+    const datePart = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, "0")}${String(day.getDate()).padStart(2, "0")}`;
+    const salesToday = 8 + Math.floor(rand() * 8); // 8–15 sales a day
+
+    for (let n = 0; n < salesToday; n++) {
+      const lineCount = 1 + Math.floor(rand() * 4);
+      const chosen = new Map<string, { product: (typeof products)[number]; quantity: number }>();
+      for (let l = 0; l < lineCount; l++) {
+        const product = pick(products);
+        const existing = chosen.get(product.id);
+        const quantity = 1 + Math.floor(rand() * 4);
+        chosen.set(product.id, { product, quantity: (existing?.quantity ?? 0) + quantity });
+      }
+
+      const lines = [...chosen.values()].map(({ product, quantity }) => ({
+        productId: product.id,
+        quantity,
+        unitCostPrice: product.costPrice,
+        unitSellingPrice: product.sellingPrice,
+        totalCostPrice: product.costPrice * quantity,
+        totalRevenue: product.sellingPrice * quantity,
+        grossProfit: (product.sellingPrice - product.costPrice) * quantity,
+      }));
+      const subtotal = lines.reduce((acc, l) => acc + l.totalRevenue, 0);
+      const createdAt = new Date(day);
+      createdAt.setHours(8 + Math.floor(rand() * 12), Math.floor(rand() * 60));
+
+      await prisma.sale.create({
+        data: {
+          businessId: business.id,
+          receiptNumber: `REC-${datePart}-H${String(n + 1).padStart(3, "0")}`,
+          subtotal,
+          totalAmount: subtotal,
+          amountPaid: subtotal,
+          balanceDue: 0,
+          paymentMethod: pick(methods),
+          paymentStatus: PaymentStatus.PAID,
+          createdAt,
+          items: { create: lines },
+        },
+      });
+    }
+  }
 
   console.log("📋 Adding stock movements audit trail...");
   await prisma.stockMovement.createMany({

@@ -1,18 +1,9 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getDefaultBusiness } from "@/lib/business";
 import { ExpenseCategory } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-
-async function getDefaultBusiness() {
-  let business = await db.business.findFirst();
-  if (!business) {
-    business = await db.business.create({
-      data: { name: "Apex Retailers", currency: "NGN" },
-    });
-  }
-  return business;
-}
 
 export async function getExpenses() {
   const business = await getDefaultBusiness();

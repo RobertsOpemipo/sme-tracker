@@ -2,8 +2,10 @@
 import { getDashboardOverview } from "@/app/actions/dashboard";
 import { formatCurrency } from "@/lib/utils";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   TrendingUp,
+  TrendingDown,
   AlertTriangle,
   ArrowUpRight,
   Receipt,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 
 export default async function DashboardPage() {
+  await connection(); // live data: render per request, never at build time
   const data = await getDashboardOverview();
 
   const formattedDate = new Intl.DateTimeFormat("en-NG", {
@@ -91,15 +94,27 @@ export default async function DashboardPage() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Clean Net Profit
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4" />
+            <div
+              className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                data.netProfit < 0 ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-600"
+              }`}
+            >
+              {data.netProfit < 0 ? <TrendingDown className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-mono tracking-tight text-slate-950">
+            <div
+              className={`text-2xl font-black font-mono tracking-tight ${
+                data.netProfit < 0 ? "text-rose-600" : "text-slate-950"
+              }`}
+            >
               {formatCurrency(data.netProfit)}
             </div>
-            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-emerald-700 font-semibold">
+            <div
+              className={`flex items-center gap-1.5 mt-1.5 text-xs font-semibold ${
+                data.netProfit < 0 ? "text-rose-700" : "text-emerald-700"
+              }`}
+            >
               <span>{data.netMarginPct.toFixed(1)}% margin</span>
               <span className="text-slate-400 font-normal">• post-expense</span>
             </div>

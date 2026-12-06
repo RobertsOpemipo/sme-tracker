@@ -2,38 +2,13 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { getDefaultBusiness } from "@/lib/business";
 import { productSchema } from "@/lib/validations/product";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-async function getOrCreateDefaultBusiness() {
-  let business = await db.business.findFirst();
-  if (!business) {
-    business = await db.business.create({
-      data: {
-        name: "Apex Retailers",
-        currency: "NGN",
-      },
-    });
-  }
-  return business;
-}
-
-async function getActiveBusinessId() {
-  const business = await db.business.findFirst();
-  if (business) return business.id;
-
-  const created = await db.business.create({
-    data: {
-      name: "Apex Supermart & Provisions",
-      currency: "NGN",
-    },
-  });
-  return created.id;
-}
-
 export async function getCategories() {
-  const businessId = await getActiveBusinessId();
+  const businessId = (await getDefaultBusiness()).id;
   return await db.category.findMany({
     where: { businessId },
     orderBy: { name: "asc" },
@@ -41,7 +16,7 @@ export async function getCategories() {
 }
 
 export async function getInventoryProducts() {
-  const businessId = await getActiveBusinessId();
+  const businessId = (await getDefaultBusiness()).id;
   return await db.product.findMany({
     where: { businessId },
     include: { categoryRel: true },
@@ -51,7 +26,7 @@ export async function getInventoryProducts() {
 
 export async function createProduct(formData: FormData) {
   try {
-    const businessId = await getActiveBusinessId();
+    const businessId = (await getDefaultBusiness()).id;
 
     const rawCategoryId = (formData.get("categoryId") as string)?.trim();
     const rawCategoryName = (formData.get("category") as string)?.trim();
@@ -181,7 +156,7 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updateProduct(productId: string, formData: FormData) {
-  const business = await getOrCreateDefaultBusiness();
+  const business = await getDefaultBusiness();
 
   const categoryId = (formData.get("categoryId") as string) || null;
   const categoryName = (formData.get("category") as string) || null;
@@ -244,7 +219,7 @@ export async function updateProduct(productId: string, formData: FormData) {
 }
 
 export async function deleteProduct(productId: string) {
-  const business = await getOrCreateDefaultBusiness();
+  const business = await getDefaultBusiness();
 
   try {
     const product = await db.product.findUnique({

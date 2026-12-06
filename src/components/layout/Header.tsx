@@ -112,10 +112,10 @@ export function Header() {
               className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-xl hover:bg-slate-100 transition"
             >
               <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                AR
+                AS
               </div>
               <div className="hidden sm:block text-left leading-tight pr-1">
-                <div className="text-xs font-bold text-slate-900">Apex Retailers</div>
+                <div className="text-xs font-bold text-slate-900">Apex Supermart</div>
                 <div className="text-[10px] text-slate-400 font-medium">Store Admin</div>
               </div>
             </button>
@@ -123,8 +123,8 @@ export function Header() {
             {showProfileMenu && (
               <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
                 <div className="px-3.5 py-2 border-b border-slate-100">
-                  <div className="font-bold text-slate-900">Apex Retailers</div>
-                  <div className="text-[11px] text-slate-400">admin@apex.local</div>
+                  <div className="font-bold text-slate-900">Apex Supermart</div>
+                  <div className="text-[11px] text-slate-400">admin@apex.demo</div>
                 </div>
                 <div className="p-1">
                   <Link

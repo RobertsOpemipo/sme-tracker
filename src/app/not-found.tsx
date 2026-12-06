@@ -44,7 +44,7 @@ export default function NotFound() {
 
         <div className="border-t border-slate-100 pt-4 flex items-center justify-center gap-2 text-[11px] text-slate-400">
           <Store className="w-3.5 h-3.5 text-slate-400" />
-          <span>Apex Retail SME OS</span>
+          <span>Apex Retail</span>
         </div>
       </div>
     </div>
