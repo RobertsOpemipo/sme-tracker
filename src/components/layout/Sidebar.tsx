@@ -183,7 +183,7 @@ export function Sidebar() {
             {!collapsed && (
               <div className="min-w-0 text-left leading-tight">
                 <div className="text-xs font-bold text-slate-800 truncate">Store Admin</div>
-                <div className="text-[10px] text-slate-400 truncate">admin@apex.local</div>
+                <div className="text-[10px] text-slate-400 truncate">admin@apex.demo</div>
               </div>
             )}
           </div>
