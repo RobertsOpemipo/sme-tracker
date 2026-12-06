@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Apex Retail — SME point of sale & profit tracker
 
-## Getting Started
+**Know your real profit, not just your revenue.**
 
-First, run the development server:
+Apex Retail is a back-office web app for small retailers: a POS register, inventory with restock alerts, a customer debt ledger, expense tracking, a daily Z-report, and profit & loss that accounts for cost of goods *and* overheads.
+
+![Dashboard](public/screenshots/dashboard.png)
+
+| POS register | P&L analytics |
+| --- | --- |
+| ![POS register](public/screenshots/pos.png) | ![Analytics](public/screenshots/analytics.png) |
+
+## Features
+
+- **POS register:** tap-to-add catalog, category filters, cash / transfer / card tenders, discounts, credit sales, and printable 58 mm thermal receipts.
+- **Inventory:** per-product low-stock thresholds, a restock watchlist, and restocks and manual stock corrections, all recorded in a stock movement log.
+- **Debtor ledger:** credit and part-paid sales are tied to a customer; repayments settle the oldest invoices first.
+- **Profit & loss:** revenue, cost of goods sold, gross margin, operating expenses and net margin.
+- **Daily Z-report:** end-of-day reconciliation by tender type, with variance notes.
+- **Command palette** (⌘K) for searching products, customers and receipts, plus **CSV export** of sales.
+
+## Design decisions
+
+- **The server prices every sale.** The register sends only product IDs and quantities. The checkout action (`src/app/actions/pos.ts`) validates the input with Zod, reads cost and selling prices from the database, and computes totals, discount and payment status itself, so a tampered request can't record a sale at a made-up price.
+- **Stock can't go negative under concurrency.** Each checkout runs in one Postgres transaction and decrements stock with a conditional update (`currentStock >= quantity`), so two tills selling the last unit can't both succeed.
+- **Margins are snapshotted.** Every `SaleItem` stores the unit cost and selling price at the moment of sale, so editing a product's price later never rewrites historical profit.
+- **Everything is auditable.** Every stock change writes a `StockMovement` row with a reason and a note that references the receipt.
+- **Receipt numbers are collision-safe:** `REC-YYYYMMDD-XXXXXX` with a random suffix, retried on a unique-constraint conflict.
+
+## Tech stack
+
+Next.js 16 (App Router, Server Components, Server Actions) · React 19 · TypeScript · Prisma · PostgreSQL · Tailwind CSS v4 · Zod · React Hook Form · Recharts · Sonner
+
+## Getting started
+
+Requirements: Node.js 22+ and a PostgreSQL database (local, [Neon](https://neon.tech), Supabase, etc.).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/RobertsOpemipo/sme-tracker.git
+cd sme-tracker
+npm install
+cp .env.example .env   # then fill in DATABASE_URL and DIRECT_URL
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npx prisma db push     # create the tables
+npm run db:seed        # demo store with 16 products, 6 customers and 30 days of sales
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open http://localhost:3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Generate the Prisma client and build for production |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run the TypeScript compiler without emitting |
+| `npm run db:seed` | Reset the database to the demo data |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+prisma/              schema and demo seed
+src/app/             routes: landing page, /dashboard/*, CSV export API
+src/app/actions/     server actions (checkout, inventory, customers, analytics…)
+src/components/      UI grouped by feature (pos, inventory, customers, receipts…)
+src/lib/             db client, business helper, calculations, Zod schemas
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scope & limitations
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This is a **single-tenant demo**: there's no authentication, and every action operates on the first business in the database. Next steps toward a real product:
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Authentication and per-business data isolation
+- Storing money as `Decimal` (or integer kobo) instead of `Float`
+- Moving dashboard and analytics totals into database aggregates
+- Unit tests for the calculations and the checkout action
