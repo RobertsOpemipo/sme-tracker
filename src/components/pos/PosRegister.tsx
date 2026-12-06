@@ -3,7 +3,7 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { Product, Customer, Category } from "@prisma/client";
-import { processSale, CartItem, CheckoutPayload } from "@/app/actions/pos";
+import { processSale } from "@/app/actions/pos";
 import { formatCurrency } from "@/lib/utils";
 import {
   ThermalReceiptModal,
@@ -31,6 +31,16 @@ import {
   ChevronUp,
 } from "lucide-react";
 
+export type CartItem = {
+  productId: string;
+  name: string;
+  sku: string | null;
+  costPrice: number;
+  sellingPrice: number;
+  quantity: number;
+  maxStock: number;
+};
+
 export type ProductWithCategory = Product & {
   categoryRel?: Category | null;
 };
@@ -39,12 +49,14 @@ export interface PosRegisterProps {
   products: ProductWithCategory[];
   customers: Customer[];
   categories?: Category[];
+  businessName: string;
 }
 
 export function PosRegister({
   products,
   customers,
   categories = [],
+  businessName,
 }: PosRegisterProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
@@ -185,39 +197,33 @@ export function PosRegister({
       return;
     }
 
-    const payload: CheckoutPayload = {
-      items: cart,
+    // Only IDs and quantities are sent: the server prices every line itself.
+    const payload = {
+      items: cart.map((i) => ({ productId: i.productId, quantity: i.quantity })),
       customerId: customerMode === "REGISTERED" && selectedCustomerId ? selectedCustomerId : null,
-      subtotal,
       discount,
-      totalAmount,
-      amountPaid: isCreditSale ? numericPaid : totalAmount,
+      amountPaid: isCreditSale ? numericPaid : undefined,
       paymentMethod,
       notes,
     };
 
     startTransition(async () => {
       const result = await processSale(payload);
-      if (result.success && result.receiptNumber) {
+      if (result.success) {
         setCompletedSale({
           receiptNumber: result.receiptNumber,
-          items: cart.map((i) => ({
-            name: i.name,
-            quantity: i.quantity,
-            unitSellingPrice: i.sellingPrice,
-            totalRevenue: i.sellingPrice * i.quantity,
-          })),
-          subtotal,
-          discount,
-          totalAmount,
-          amountPaid: isCreditSale ? numericPaid : totalAmount,
-          balanceDue: remainingDebt,
+          items: result.items,
+          subtotal: result.subtotal,
+          discount: result.discount,
+          totalAmount: result.totalAmount,
+          amountPaid: result.amountPaid,
+          balanceDue: result.balanceDue,
           paymentMethod,
           customerName: selectedCustomer?.name,
         });
         clearCart();
       } else {
-        setError(result.error || "Transaction failed");
+        setError(result.error);
       }
     });
   };
@@ -651,7 +657,7 @@ export function PosRegister({
           onClose={() => setCompletedSale(null)}
           receiptNumber={completedSale.receiptNumber}
           date={new Date()}
-          businessName="Apex Retail Mart"
+          businessName={businessName}
           customerName={completedSale.customerName}
           items={completedSale.items}
           subtotal={completedSale.subtotal}

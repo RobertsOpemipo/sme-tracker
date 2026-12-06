@@ -2,16 +2,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-
-async function getDefaultBusiness() {
-  let business = await db.business.findFirst();
-  if (!business) {
-    business = await db.business.create({
-      data: { name: "Apex Retailers", currency: "NGN" },
-    });
-  }
-  return business;
-}
+import { getDefaultBusiness } from "@/lib/business";
 
 export async function getDashboardOverview() {
   const business = await getDefaultBusiness();
